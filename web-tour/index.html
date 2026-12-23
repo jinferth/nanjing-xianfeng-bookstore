@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>南京先锋书店 · 五台山总店 & 玄武湖分店 — 沉浸式第一视角 3D 双店漫游</title>
+  <link rel="stylesheet" href="./styles.css?v=7" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./node_modules/three/build/three.module.js",
+        "three/addons/": "./node_modules/three/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="canvas-wrap"></div>
+  <div id="shutter-flash" class="shutter-flash"></div>
+
+  <!-- Loading Overlay -->
+  <div id="loader" class="loader">
+    <div class="loader-card">
+      <div class="loader-seal">先锋 · 1996</div>
+      <h1>南京先锋书店 · 五台山总店</h1>
+      <p class="loader-sub">LIBRAIRIE AVANT-GARDE · 大地上的异乡者</p>
+      <div class="loader-bar-track"><div id="loader-bar" class="loader-bar-fill"></div></div>
+      <div id="loader-text" class="loader-status">正在载入五台山地下书海、咖啡阅读角与 1,684 张明信片…</div>
+    </div>
+  </div>
+
+  <!-- Floating 3D Story Hotspots Layer -->
+  <div id="hotspots-layer"></div>
+
+  <!-- Cinema Auto-Tour Poetic Subtitle Bar -->
+  <div id="cinema-subtitle" class="cinema-subtitle hidden">
+    <div id="cinema-sub-title" class="cinema-sub-title">广州路 173 号 · 下沉入口</div>
+    <div id="cinema-sub-line" class="cinema-sub-line">推开法桐树影下的地下书海，走进南京的城市精神客厅</div>
+  </div>
+
+  <!-- Top Bar HUD -->
+  <header id="hud-top" class="hud-layer">
+    <div class="brand-left-wrap">
+      <div class="brand-plaque">
+        <div id="brand-stamp" class="brand-stamp">五台山总店</div>
+        <div class="brand-titles">
+          <div class="brand-zh">南京先锋书店</div>
+          <div id="brand-en" class="brand-en">LIBRAIRIE AVANT-GARDE · GUANGZHOU RD 173</div>
+        </div>
+      </div>
+
+      <div class="pill-group store-switcher" role="group" aria-label="双店一键切换">
+        <button class="pill-btn active" data-store="wutaishan" title="切换到五台山总店（广州路173号地下书海）">🏛 五台山总店</button>
+        <button class="pill-btn" data-store="xuanwu" title="切换到玄武湖分店（梁洲绿植书屋 + 玄武湖全景）">🌿 玄武湖分店</button>
+      </div>
+    </div>
+
+    <div class="top-controls">
+      <div class="pill-group" role="group" aria-label="光照时段">
+        <button class="pill-btn active" data-mood="day" title="晴朗午后法桐树影与飘落梧桐叶">☀ 白天景</button>
+        <button class="pill-btn" data-mood="dusk" title="金陵黄昏晚霞与丁达尔暖光">🌇 黄昏晚霞</button>
+        <button class="pill-btn" data-mood="night" title="雨后亮灯夜景、落雨与积水反光">🌙 雨后夜景</button>
+      </div>
+
+      <div class="pill-group">
+        <button id="btn-tour" class="pill-btn" title="开启电影级自动巡游 (T)">🎬 自动巡游</button>
+        <button id="btn-photo" class="pill-btn" title="打开实时胶片滤镜与高清剧照相机 (C)">📸 胶片相机</button>
+        <button id="btn-audio" class="pill-btn" title="纯离线空间声景：风声/雨夜/书店氛围 (M)">🔇 声景</button>
+        <button id="btn-aerial" class="pill-btn" title="滚轮向下或点击切换高空屋顶剖面全景 (V)">🔭 剖面全景</button>
+      </div>
+
+      <div class="pill-group">
+        <button id="btn-write-pc" class="pill-btn" title="选南京实景底图亲手写明信片并挂上墙 (N)">✍ 写明信片</button>
+        <button id="btn-stamps" class="pill-btn" title="五台山总店免费纪念盖章收集册 (G)">💮 集章册</button>
+        <button id="btn-postcards" class="pill-btn accent" title="翻阅明信片墙全部 108+ 张真实卡片 (P)">✉ 明信片墙</button>
+        <button id="btn-hide-ui" class="pill-btn icon-only" title="隐藏/显示界面 (H)">👁</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Restore UI Floating Pill (visible when UI hidden) -->
+  <button id="btn-show-ui" class="show-ui-pill hidden">显示界面 (H)</button>
+
+  <!-- Compact Real-Time Film Camera Filter Dock (toggled by 📸 胶片相机 / C) -->
+  <div id="film-dock" class="hud-layer film-dock hidden">
+    <div class="film-dock-row">
+      <span class="film-dock-label">实时胶片滤镜</span>
+      <button class="pill-btn active" data-film="0">原色纪实</button>
+      <button class="pill-btn" data-film="1">柯达暖调</button>
+      <button class="pill-btn" data-film="2">徕卡黑白</button>
+      <button class="pill-btn" data-film="3">青橙电影</button>
+      <button id="btn-shutter-now" class="pill-btn accent">📷 咔嚓保存剧照</button>
+    </div>
+  </div>
+
+  <!-- Collapsible Dual-Store Interactive Architectural Minimap Radar (Bottom-Left, Tab to toggle) -->
+  <aside id="minimap-dock" class="hud-layer minimap-dock">
+    <div class="minimap-head">
+      <span id="minimap-title">五台山总店 · 平面导览</span>
+      <button id="minimap-toggle" class="minimap-toggle" title="折叠/展开导览图 (Tab)">收起</button>
+    </div>
+    <canvas id="minimap-canvas" width="188" height="188" title="点击地图任意位置或编号点位即可瞬移"></canvas>
+    <div class="minimap-foot">点击地图瞬移 · Tab 折叠</div>
+  </aside>
+
+  <!-- Right Vertical Scope / Pull-Back Indicator -->
+  <aside id="hud-zoom" class="hud-layer zoom-dock">
+    <div class="zoom-label-top">高空全景</div>
+    <input id="zoom-slider" type="range" min="0" max="100" value="0" orient="vertical" aria-label="视角拉远范围" />
+    <div class="zoom-label-bot">第一视角</div>
+    <div id="cutaway-badge" class="cutaway-badge">屋顶剖切：实景</div>
+  </aside>
+
+  <!-- Bottom Waypoint "一步换景" Dock -->
+  <footer id="hud-bottom" class="hud-layer">
+    <div class="controls-hint">
+      <span><b>W A S D</b> 行走</span>
+      <span><b>Q E / ← →</b> 左转右转</span>
+      <span><b>鼠标拖拽</b> 360° 环视</span>
+      <span><b>滚轮向下</b> 剖面全景</span>
+      <span><b>1-8</b> 一步换景 · <b>T</b> 自动巡游</span>
+    </div>
+
+    <div class="waypoint-bar">
+      <button id="btn-prev" class="nav-arrow" title="上一景">‹</button>
+      <div id="waypoint-list" class="waypoint-list"></div>
+      <button id="btn-next" class="nav-arrow" title="下一景 (一步换景)">›</button>
+    </div>
+  </footer>
+
+  <!-- Cultural Story Card Drawer -->
+  <div id="story-drawer" class="story-drawer hidden">
+    <button id="story-close" class="drawer-close" aria-label="关闭">✕</button>
+    <div id="story-tag" class="story-tag">空间人文志</div>
+    <h2 id="story-title">罗丹《沉思者》雕塑</h2>
+    <p id="story-body"></p>
+    <div class="story-actions">
+      <button id="story-action-btn" class="story-cta hidden"></button>
+    </div>
+  </div>
+
+  <!-- 108+ Postcard HD Interactive Gallery Modal -->
+  <div id="postcard-modal" class="modal-backdrop hidden">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div>
+          <div class="modal-eyebrow">五台山总店 · 悬浮明信片树洞墙</div>
+          <h2>108+ 张真实游客与南京实景明信片全集（竖向墙面共垂吊 1,684 张）</h2>
+        </div>
+        <div class="modal-header-right">
+          <div class="filter-pills">
+            <button class="filter-btn active" data-filter="all">全部</button>
+            <button class="filter-btn" data-filter="mine">我写的</button>
+            <button class="filter-btn" data-filter="handwritten">手写留言 81 张</button>
+            <button class="filter-btn" data-filter="art">金陵实景 27 张</button>
+          </div>
+          <button id="modal-close" class="drawer-close" aria-label="关闭">✕</button>
+        </div>
+      </div>
+
+      <div id="postcard-grid" class="postcard-grid"></div>
+    </div>
+  </div>
+
+  <!-- Single Postcard Lightbox Zoom -->
+  <div id="postcard-lightbox" class="lightbox hidden">
+    <div class="lightbox-inner">
+      <button id="lightbox-close" class="drawer-close">✕</button>
+      <canvas id="lightbox-canvas" width="512" height="360"></canvas>
+      <div class="lightbox-footer">
+        <span id="lightbox-caption">第 1 / 108 张 · 南京先锋书店明信片墙</span>
+        <div class="lightbox-nav">
+          <button id="lb-prev" class="pill-btn">上一张</button>
+          <button id="lb-next" class="pill-btn">下一张</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Write Your Own Postcard & Pin to Wall Modal -->
+  <div id="write-pc-modal" class="modal-backdrop hidden">
+    <div class="modal-sheet v8-composer-sheet">
+      <div class="modal-header">
+        <div>
+          <div class="modal-eyebrow">写一张给南京的明信片 · PIN TO WALL</div>
+          <h2>亲手写一张五台山明信片并挂上树洞墙</h2>
+        </div>
+        <button id="write-pc-close" class="drawer-close" aria-label="关闭">✕</button>
+      </div>
+      <div class="v8-composer-body">
+        <div class="v8-composer-preview">
+          <canvas id="write-pc-canvas" width="960" height="640"></canvas>
+        </div>
+        <div class="v8-composer-form">
+          <label>选择南京实景照片底图</label>
+          <select id="write-pc-tpl"></select>
+
+          <label>选择手写墨水颜色</label>
+          <select id="write-pc-ink">
+            <option value="#1f3552">钢笔墨蓝 · Fountain Indigo</option>
+            <option value="#3a281d">复古焦糖棕 · Vintage Sepia</option>
+            <option value="#9e2d28">金陵朱砂红 · Cinnabar Red</option>
+            <option value="#1e1d1b">松烟墨黑 · Pine Ink</option>
+          </select>
+
+          <label>写下你的寄语（支持换行）</label>
+          <textarea id="write-pc-msg" rows="4" placeholder="在南京五台山先锋书店，写给远方的你…"></textarea>
+
+          <label>落款与城市</label>
+          <input id="write-pc-sig" type="text" placeholder="—— 旅人 · 南京五台山" />
+
+          <div class="v8-composer-actions">
+            <button id="write-pc-pin" class="story-cta">📌 挂上明信片墙</button>
+            <button id="write-pc-dl" class="pill-btn v8-outline-btn">⬇ 下载高清留念图</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Free Commemorative Stamp Collector Passport Modal -->
+  <div id="stamp-modal" class="modal-backdrop hidden">
+    <div class="modal-sheet v8-stamp-sheet">
+      <div class="modal-header">
+        <div>
+          <div class="modal-eyebrow">五台山总店 · 免费纪念盖章台</div>
+          <h2>南京先锋书店纪念集章册</h2>
+        </div>
+        <div class="modal-header-right">
+          <span id="stamp-progress" class="v8-stamp-progress">已收集 0 / 9 枚双店纪念章</span>
+          <button id="stamp-export" class="pill-btn accent">⬇ 导出高清集章卡</button>
+          <button id="stamp-close" class="drawer-close" aria-label="关闭">✕</button>
+        </div>
+      </div>
+      <div id="stamp-grid" class="v8-stamp-grid"></div>
+    </div>
+  </div>
+
+  <script type="module" src="./app.js?v=24"></script>
+</body>
+</html>

@@ -1,0 +1,29 @@
+# Blender source & backup files (distributed via GitHub Releases v1.0.0)
+*.blend
+*.blend1
+
+# Local Node modules (installed via npm ci in GitHub Actions / local offline setup)
+web-tour/node_modules/
+
+# Raw intermediate textures, scratch build scripts & legacy draft renders
+textures/
+*.py
+!web-tour/server.py
+*_preview.jpg
+poet_strip_grid.jpg
+postcards_16_sheet.png
+01_*.png
+02_*.png
+03_*.png
+04_*.png
+05_*.png
+Wutaishan_*.png
+XuanwuLake_*.png
+Preview_*.mp4
+
+# Build / OS artifacts
+_site/
+.DS_Store
+Thumbs.db
+__pycache__/
+*.pyc
